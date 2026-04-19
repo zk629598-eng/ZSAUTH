@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ZS Auth — Secure Access Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #6c63ff;
+    --accent2: #ff6b6b;
+    --gold: #f0c040;
+    --text: #e8e8f0;
+    --muted: #888899;
+    --success: #4ade80;
+    --danger: #f87171;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh; overflow-x:hidden; }
+
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity:0.4;
+  }
+
+  .page { display:none; min-height:100vh; }
+  .page.active { display:flex; }
+
+  /* ══ LOGIN PAGE ══ */
+  #page-login {
+    align-items:center; justify-content:center;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, #1a1040 0%, var(--bg) 70%);
+  }
+  .login-wrap { width:100%; max-width:420px; padding:24px; }
+  .login-logo { text-align:center; margin-bottom:40px; }
+  .login-logo .hexagon {
+    width:60px; height:60px; background:var(--accent); margin:0 auto 12px;
+    clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
+    display:flex; align-items:center; justify-content:center; font-size:24px;
+    box-shadow:0 0 40px #6c63ff55;
+  }
+  .login-logo h1 { font-family:var(--mono); font-size:1.6rem; letter-spacing:2px; }
+  .login-logo p { color:var(--muted); font-size:.85rem; margin-top:4px; }
+
+  .tab-switcher {
+    display:flex; background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; padding:4px; margin-bottom:24px; gap:4px;
+  }
+  .tab-btn {
+    flex:1; padding:10px; border:none; background:transparent; color:var(--muted);
+    border-radius:8px; cursor:pointer; font-family:var(--sans); font-size:.88rem;
+    font-weight:500; transition:all .2s;
+  }
+  .tab-btn.active { background:var(--accent); color:#fff; box-shadow:0 2px 12px #6c63ff44; }
+
+  .login-panel { display:none; animation:fadeUp .3s ease; }
+  .login-panel.active { display:block; }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(10px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  .card {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px;
+  }
+  .card h2 { font-size:1.1rem; margin-bottom:6px; }
+  .card .sub { color:var(--muted); font-size:.83rem; margin-bottom:22px; }
+
+  .form-group { margin-bottom:16px; }
+  .form-group label { display:block; font-size:.82rem; color:var(--muted); margin-bottom:6px; font-family:var(--mono); }
+  .form-group input, .form-group select {
+    width:100%; padding:11px 14px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:8px; color:var(--text); font-family:var(--sans); font-size:.9rem;
+    outline:none; transition:border .2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color:var(--accent); box-shadow:0 0 0 3px #6c63ff22; }
+  .form-group select option { background:var(--surface2); color:var(--text); }
+
+  .btn {
+    width:100%; padding:12px; border:none; border-radius:8px; font-family:var(--sans);
+    font-size:.92rem; font-weight:600; cursor:pointer; transition:all .2s;
+  }
+  .btn-primary { background:var(--accent); color:#fff; box-shadow:0 4px 20px #6c63ff33; }
+  .btn-primary:hover { background:#7d76ff; transform:translateY(-1px); }
+  .btn-gold { background:var(--gold); color:#1a1400; box-shadow:0 4px 20px #f0c04033; }
+  .btn-gold:hover { background:#f5cc55; transform:translateY(-1px); }
+  .btn-danger { background:var(--danger); color:#fff; }
+  .btn-sm { width:auto; padding:7px 14px; font-size:.82rem; }
+  .btn-outline { background:transparent; border:1px solid var(--border); color:var(--text); }
+  .btn-outline:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-success { background:var(--success); color:#0a1f0a; }
+
+  .tag-premium {
+    display:inline-flex; align-items:center; gap:5px;
+    background:#2a2008; border:1px solid #f0c04044; color:var(--gold);
+    padding:3px 10px; border-radius:20px; font-size:.75rem; font-family:var(--mono);
+    margin-bottom:14px;
+  }
+  .tag-free {
+    display:inline-flex; align-items:center; gap:5px;
+    background:#0d1f12; border:1px solid #4ade8044; color:var(--success);
+    padding:3px 10px; border-radius:20px; font-size:.75rem; font-family:var(--mono);
+    margin-bottom:14px;
+  }
+
+  /* ══ DASHBOARD ══ */
+  #page-dashboard {
+    flex-direction:column;
+    background: radial-gradient(ellipse 60% 40% at 80% 10%, #1a0d30 0%, var(--bg) 60%);
+  }
+  .topbar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 28px; border-bottom:1px solid var(--border);
+    background:rgba(10,10,15,.8); backdrop-filter:blur(10px);
+    position:sticky; top:0; z-index:100;
+  }
+  .topbar-brand { font-family:var(--mono); font-size:1rem; color:var(--accent); display:flex; align-items:center; gap:10px; }
+  .topbar-brand .dot { width:8px; height:8px; background:var(--success); border-radius:50%; box-shadow:0 0 8px var(--success); }
+  .topbar-user { display:flex; align-items:center; gap:14px; }
+  .user-badge {
+    background:var(--surface); border:1px solid var(--border); border-radius:20px;
+    padding:5px 12px; font-size:.8rem; display:flex; align-items:center; gap:6px;
+  }
+  .plan-badge {
+    padding:3px 10px; border-radius:20px; font-size:.72rem; font-family:var(--mono); font-weight:700;
+  }
+  .plan-badge.premium { background:var(--gold); color:#1a1400; }
+  .plan-badge.free { background:var(--surface2); color:var(--muted); border:1px solid var(--border); }
+  .plan-badge.admin { background:var(--accent2); color:#fff; }
+
+  .btn-logout {
+    padding:7px 14px; background:transparent; border:1px solid var(--border);
+    color:var(--muted); border-radius:8px; cursor:pointer; font-size:.82rem;
+    font-family:var(--sans); transition:all .2s;
+  }
+  .btn-logout:hover { border-color:var(--danger); color:var(--danger); }
+
+  .dash-content { padding:32px 28px; max-width:1100px; margin:0 auto; width:100%; }
+
+  .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+  .section-header h2 { font-size:1.15rem; font-family:var(--mono); }
+  .section-header .meta { color:var(--muted); font-size:.82rem; }
+
+  .stats-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:32px; }
+  .stat-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px;
+  }
+  .stat-card .label { color:var(--muted); font-size:.78rem; font-family:var(--mono); margin-bottom:8px; }
+  .stat-card .value { font-size:1.6rem; font-family:var(--mono); font-weight:700; }
+  .stat-card .value.accent { color:var(--accent); }
+  .stat-card .value.gold { color:var(--gold); }
+  .stat-card .value.success { color:var(--success); }
+
+  /* APP CARDS */
+  .apps-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; margin-bottom:32px; }
+  .app-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px;
+    transition:border .2s, transform .2s;
+  }
+  .app-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .app-card-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:16px; }
+  .app-name { font-size:1rem; font-weight:600; margin-bottom:3px; }
+  .app-version { font-size:.75rem; color:var(--muted); font-family:var(--mono); }
+  .app-icon {
+    width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg,var(--accent),#a78bfa);
+    display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;
+  }
+  .field-row { margin-bottom:10px; }
+  .field-row .f-label { font-size:.72rem; color:var(--muted); font-family:var(--mono); margin-bottom:3px; }
+  .field-row .f-val {
+    background:var(--surface2); border:1px solid var(--border); border-radius:6px;
+    padding:6px 10px; font-size:.78rem; font-family:var(--mono); color:var(--text);
+    display:flex; align-items:center; justify-content:space-between; gap:8px; word-break:break-all;
+  }
+  .copy-btn {
+    background:none; border:none; cursor:pointer; color:var(--muted); font-size:.7rem;
+    padding:2px 6px; border-radius:4px; transition:color .2s; white-space:nowrap;
+    font-family:var(--mono);
+  }
+  .copy-btn:hover { color:var(--accent); }
+  .app-card-footer { display:flex; gap:8px; margin-top:14px; }
+
+  /* KEYS TABLE */
+  .keys-table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  .keys-table th { text-align:left; padding:10px 14px; color:var(--muted); font-family:var(--mono); font-size:.75rem; border-bottom:1px solid var(--border); }
+  .keys-table td { padding:10px 14px; border-bottom:1px solid #1a1a24; vertical-align:middle; }
+  .keys-table tr:hover td { background:rgba(108,99,255,.05); }
+  .status-badge {
+    padding:3px 10px; border-radius:20px; font-size:.72rem; font-family:var(--mono);
+  }
+  .status-badge.active { background:#0d2010; color:var(--success); border:1px solid #4ade8033; }
+  .status-badge.used { background:#201010; color:var(--danger); border:1px solid #f8717133; }
+  .status-badge.expired { background:#201010; color:var(--danger); border:1px solid #f8717133; }
+
+  /* MODAL */
+  .modal-overlay {
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.7);
+    backdrop-filter:blur(4px); z-index:500; align-items:center; justify-content:center;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border); border-radius:18px;
+    padding:32px; width:100%; max-width:460px; animation:fadeUp .3s ease;
+    max-height:90vh; overflow-y:auto;
+  }
+  .modal h3 { font-size:1.1rem; margin-bottom:6px; }
+  .modal .sub { color:var(--muted); font-size:.82rem; margin-bottom:24px; }
+  .modal-footer { display:flex; gap:10px; margin-top:8px; }
+  .modal-footer .btn { flex:1; }
+
+  /* ADMIN PANEL */
+  .admin-section {
+    background:linear-gradient(135deg,#1a0d0d,#1a1010);
+    border:1px solid #f0404044; border-radius:14px; padding:24px; margin-bottom:28px;
+  }
+  .admin-section h3 { color:var(--accent2); font-family:var(--mono); font-size:.95rem; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .generated-key-box {
+    background:var(--bg); border:1px solid var(--gold); border-radius:8px;
+    padding:14px 16px; font-family:var(--mono); font-size:.85rem; color:var(--gold);
+    margin-top:12px; display:flex; align-items:center; justify-content:space-between;
+    word-break:break-all; gap:10px;
+  }
+
+  .notice {
+    padding:12px 16px; border-radius:8px; font-size:.83rem; margin-bottom:16px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .notice.info { background:#0d1020; border:1px solid #6c63ff33; color:#a0a0ff; }
+  .notice.warn { background:#1a1400; border:1px solid #f0c04033; color:var(--gold); }
+
+  .empty-state {
+    text-align:center; padding:48px 24px; color:var(--muted);
+  }
+  .empty-state .icon { font-size:2.5rem; margin-bottom:12px; }
+  .empty-state p { font-size:.88rem; }
+
+  /* TABS inside dashboard */
+  .dash-tabs { display:flex; gap:4px; margin-bottom:24px; border-bottom:1px solid var(--border); padding-bottom:0; overflow-x:auto; }
+  .dash-tab {
+    padding:10px 18px; background:none; border:none; color:var(--muted);
+    cursor:pointer; font-family:var(--sans); font-size:.9rem; font-weight:500;
+    border-bottom:2px solid transparent; margin-bottom:-1px; transition:all .2s; white-space:nowrap;
+  }
+  .dash-tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .dash-tab-content { display:none; }
+  .dash-tab-content.active { display:block; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  /* Toast */
+  #toast {
+    position:fixed; bottom:28px; right:28px; background:var(--surface2);
+    border:1px solid var(--border); border-radius:10px; padding:12px 18px;
+    font-size:.85rem; z-index:1000; transform:translateY(80px); opacity:0;
+    transition:all .3s; pointer-events:none;
+  }
+  #toast.show { transform:translateY(0); opacity:1; }
+  #toast.success { border-color:var(--success); color:var(--success); }
+  #toast.error { border-color:var(--danger); color:var(--danger); }
+
+  .table-wrap { overflow-x:auto; background:var(--surface); border:1px solid var(--border); border-radius:12px; }
+
+  @media(max-width:600px){
+    .topbar { padding:12px 16px; }
+    .dash-content { padding:20px 16px; }
+    .stats-row { grid-template-columns:1fr 1fr; }
+  }
+
+  /* Toggle switch */
+  .toggle-wrap { width:38px; height:22px; background:var(--border); border-radius:11px; cursor:pointer; position:relative; transition:background .2s; flex-shrink:0; }
+  .toggle { width:16px; height:16px; background:#666; border-radius:50%; position:absolute; top:3px; left:3px; transition:all .2s; }
+  .toggle-wrap.on { background:var(--accent); }
+  .toggle-wrap.on .toggle { background:#fff; left:19px; }
+
+  /* HWID badge */
+  .hwid-on { color:var(--success); font-family:var(--mono); font-size:.72rem; }
+  .hwid-off { color:var(--muted); font-family:var(--mono); font-size:.72rem; }
+
+  /* Section card inside modals */
+  .modal-section {
+    background:var(--surface2); border-radius:12px; padding:18px; margin-bottom:14px;
+  }
+  .modal-section-label {
+    font-size:.7rem; font-family:var(--mono); font-weight:700; letter-spacing:1px;
+    padding:3px 10px; border-radius:20px; display:inline-flex; align-items:center; gap:5px;
+    margin-bottom:14px;
+  }
+  .ms-blue { color:var(--accent); background:#1a1830; border:1px solid #6c63ff44; }
+  .ms-gold { color:var(--gold); background:#1a1400; border:1px solid #f0c04044; }
+  .ms-green { color:var(--success); background:#0d1f12; border:1px solid #4ade8044; }
+
+  /* Inline row */
+  .inline-row { display:flex; gap:10px; }
+  .inline-row .form-group { flex:1; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════
+     LOGIN PAGE
+══════════════════════════════════ -->
+<div id="page-login" class="page active">
+  <div class="login-wrap">
+    <div class="login-logo">
+      <div class="hexagon">🔐</div>
+      <h1>ZS AUTH</h1>
+      <p>Secure Application Licensing Platform</p>
+    </div>
+
+    <!-- Only 3 login tabs: Free, Premium, Admin -->
+    <div class="tab-switcher">
+      <button class="tab-btn active" onclick="switchTab('free')">🆓 Free</button>
+      <button class="tab-btn" onclick="switchTab('premium')">★ Premium</button>
+      <button class="tab-btn" onclick="switchTab('admin')">⚡ Admin</button>
+    </div>
+
+    <!-- FREE TAB -->
+    <div id="tab-free" class="login-panel active">
+      <div class="card">
+        <div class="tag-free">🆓 FREE ACCESS</div>
+        <h2>Free User Login</h2>
+        <p class="sub">Enter your username and password to access the dashboard.</p>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="free-username" placeholder="e.g. john_doe" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="free-password" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button class="btn btn-primary" onclick="loginFree()">Login Free</button>
+      </div>
+    </div>
+
+    <!-- PREMIUM TAB -->
+    <div id="tab-premium" class="login-panel">
+      <div class="card">
+        <div class="tag-premium">★ PREMIUM PLAN</div>
+        <h2>Premium Key Login</h2>
+        <p class="sub">Enter your premium activation key to unlock unlimited applications and license keys.</p>
+        <div class="form-group">
+          <label>Premium Key</label>
+          <input type="text" id="premium-key-input" placeholder="PREM-XXXX-XXXX-XXXX" />
+        </div>
+        <button class="btn btn-gold" onclick="loginPremium()">Activate Premium Access</button>
+      </div>
+    </div>
+
+    <!-- ADMIN TAB -->
+    <div id="tab-admin" class="login-panel">
+      <div class="card">
+        <div style="display:inline-flex;align-items:center;gap:5px;background:#1a0a08;border:1px solid #ff6b6b44;color:var(--accent2);padding:3px 10px;border-radius:20px;font-size:.75rem;font-family:var(--mono);margin-bottom:14px;">⚡ ADMIN</div>
+        <h2>Admin Login</h2>
+        <p class="sub">Administrative access to manage premium keys and platform users.</p>
+        <div class="form-group">
+          <label>Admin Username</label>
+          <input type="text" id="admin-user" placeholder="" />
+        </div>
+        <div class="form-group">
+          <label>Admin Password</label>
+          <input type="password" id="admin-pass" placeholder="••••••••" />
+        </div>
+        <button class="btn btn-danger" onclick="loginAdmin()">Admin Login</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     DASHBOARD PAGE
+══════════════════════════════════ -->
+<div id="page-dashboard" class="page">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <span>🔐 ZS AUTH</span>
+      <div class="dot"></div>
+    </div>
+    <div class="topbar-user">
+      <div class="user-badge">
+        <span id="topbar-username">—</span>
+        <span id="topbar-plan-badge" class="plan-badge free">FREE</span>
+      </div>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="dash-content">
+
+    <!-- STATS -->
+    <div class="stats-row" id="stats-row">
+      <div class="stat-card">
+        <div class="label">APPLICATIONS</div>
+        <div class="value accent" id="stat-apps">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">USER PASSES</div>
+        <div class="value success" id="stat-upasses">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">LICENSE KEYS</div>
+        <div class="value gold" id="stat-keys">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">PLAN</div>
+        <div class="value" id="stat-plan" style="font-size:1rem">—</div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD TABS -->
+    <div class="dash-tabs">
+      <button class="dash-tab active" onclick="switchDashTab('apps')">📦 Applications</button>
+      <button class="dash-tab" onclick="switchDashTab('upasses')">👤 User Pass</button>
+      <button class="dash-tab" onclick="switchDashTab('keys')">🗝 License Keys</button>
+      <button class="dash-tab admin-only" style="display:none" onclick="switchDashTab('admin')">⚡ Admin Panel</button>
+    </div>
+
+    <!-- APPS TAB -->
+    <div id="dtab-apps" class="dash-tab-content active">
+      <div class="section-header">
+        <div>
+          <h2>Your Applications</h2>
+          <div class="meta" id="apps-meta">Loading...</div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="create-app-btn" onclick="openCreateApp()">+ New App</button>
+      </div>
+      <div id="apps-container">
+        <div class="empty-state">
+          <div class="icon">📦</div>
+          <p>No applications yet. Create your first one!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- USER PASS TAB -->
+    <div id="dtab-upasses" class="dash-tab-content">
+      <div class="section-header">
+        <div>
+          <h2>User Pass</h2>
+          <div class="meta" id="upasses-meta">—</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openCreateUserPass()">+ Add User Pass</button>
+      </div>
+      <div class="notice info" id="upasses-notice" style="display:none"></div>
+      <div class="table-wrap">
+        <table class="keys-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Username</th>
+              <th>Password</th>
+              <th>Expires</th>
+              <th>Days Left</th>
+              <th>HWID Lock</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="upasses-tbody">
+            <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">No user passes yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LICENSE KEYS TAB -->
+    <div id="dtab-keys" class="dash-tab-content">
+      <div class="section-header">
+        <div>
+          <h2>License Keys</h2>
+          <div class="meta" id="keys-meta">—</div>
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="openGenKeyModal()">+ Generate Key</button>
+      </div>
+      <div class="notice info" id="keys-notice" style="display:none"></div>
+      <div class="table-wrap">
+        <table class="keys-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>License Key</th>
+              <th>Expires</th>
+              <th>Days Left</th>
+              <th>Max Devices</th>
+              <th>Active Devices</th>
+              <th>App</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="keys-tbody">
+            <tr><td colspan="9" style="text-align:center;padding:32px;color:var(--muted)">No license keys yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ADMIN TAB -->
+    <div id="dtab-admin" class="dash-tab-content">
+      <div class="admin-section">
+        <h3>⚡ Premium Key Generator</h3>
+        <p style="color:var(--muted);font-size:.85rem;margin-bottom:16px;">Generate premium activation keys to distribute to users.</p>
+        <div class="form-group">
+          <label>Key Prefix (optional)</label>
+          <input type="text" id="admin-prefix" placeholder="PREM" style="max-width:200px" />
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="adminGeneratePremKey()" style="width:auto;padding:10px 20px">Generate Premium Key</button>
+        <div id="admin-gen-result" style="display:none">
+          <div class="generated-key-box">
+            <span id="admin-gen-key">—</span>
+            <button class="copy-btn" onclick="copyText(document.getElementById('admin-gen-key').textContent)">COPY</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <h3>🗝 All Premium Keys</h3>
+        <div class="table-wrap" style="background:transparent;border:none">
+          <table class="keys-table">
+            <thead>
+              <tr><th>#</th><th>Key</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="admin-keys-tbody">
+              <tr><td colspan="4" style="text-align:center;padding:24px;color:var(--muted)">No premium keys yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <h3>👥 Registered Users</h3>
+        <div class="table-wrap" style="background:transparent;border:none">
+          <table class="keys-table">
+            <thead>
+              <tr><th>User ID</th><th>Name</th><th>Plan</th><th>Apps</th><th>Keys</th><th>Action</th></tr>
+            </thead>
+            <tbody id="admin-users-tbody">
+              <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--muted)">No users yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <h3>🗝 All License Keys</h3>
+        <p style="color:var(--muted);font-size:.85rem;margin-bottom:16px;">Delete any premium or free license key across all users.</p>
+        <div class="table-wrap" style="background:transparent;border:none">
+          <table class="keys-table">
+            <thead>
+              <tr><th>#</th><th>Key</th><th>Owner</th><th>Type</th><th>Expires</th><th>Devices</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="admin-allkeys-tbody">
+              <tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted)">No license keys yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <h3>👤 All User Passes</h3>
+        <p style="color:var(--muted);font-size:.85rem;margin-bottom:16px;">Delete any user pass across all users.</p>
+        <div class="table-wrap" style="background:transparent;border:none">
+          <table class="keys-table">
+            <thead>
+              <tr><th>#</th><th>Username</th><th>Owner</th><th>Expires</th><th>HWID</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="admin-allpasses-tbody">
+              <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">No user passes yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- CREATE APP MODAL -->
+<div id="modal-create-app" class="modal-overlay">
+  <div class="modal">
+    <h3>Create New Application</h3>
+    <p class="sub">Fill in the details below. Owner ID and Secret Key are auto-generated.</p>
+    <div class="form-group">
+      <label>Application Name *</label>
+      <input type="text" id="new-app-name" placeholder="My Awesome App" />
+    </div>
+    <div class="form-group">
+      <label>Version</label>
+      <input type="text" id="new-app-version" placeholder="1.0.0" />
+    </div>
+    <div class="notice info">🔑 Owner ID and Secret Key will be auto-generated on creation.</div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-create-app')">Cancel</button>
+      <button class="btn btn-primary" onclick="createApp()">Create App</button>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE USER PASS MODAL -->
+<div id="modal-create-upass" class="modal-overlay">
+  <div class="modal" style="max-width:500px">
+    <h3>Add User Pass</h3>
+    <p class="sub">Create a username & password entry with expiry and HWID lock settings.</p>
+
+    <!-- User & Password -->
+    <div class="modal-section">
+      <div class="modal-section-label ms-blue">👤 CREDENTIALS</div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>USERNAME *</label>
+        <input type="text" id="up-username" placeholder="e.g. john_doe" />
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label>PASSWORD *</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="text" id="up-password" placeholder="Enter password" style="flex:1" />
+          <button class="btn btn-sm btn-outline" style="white-space:nowrap;width:auto" onclick="genUpPassword()">🎲 Random</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expiry -->
+    <div class="modal-section">
+      <div class="modal-section-label ms-green">📅 EXPIRY</div>
+      <div class="inline-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label>DURATION (DAYS)</label>
+          <input type="number" id="up-days" placeholder="e.g. 30" min="1" max="36500" value="30" />
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>OR EXACT DATE</label>
+          <input type="date" id="up-expdate" />
+        </div>
+      </div>
+      <p style="color:var(--muted);font-size:.76rem;margin-top:8px">⚡ Days takes priority over date. Leave days blank to use exact date.</p>
+    </div>
+
+    <!-- HWID -->
+    <div class="modal-section" style="margin-bottom:0">
+      <div class="modal-section-label ms-gold">🖥 HWID LOCK</div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <p style="font-size:.88rem;font-weight:600">Hardware ID Lock</p>
+          <p style="color:var(--muted);font-size:.78rem;margin-top:3px">Bind this pass to one specific device hardware ID</p>
+        </div>
+        <div class="toggle-wrap" id="hwid-toggle-wrap" onclick="toggleHwid()">
+          <div class="toggle"></div>
+        </div>
+      </div>
+      <div id="hwid-input-row" style="display:none;margin-top:12px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>HWID VALUE (optional — auto-locked on first login if blank)</label>
+          <input type="text" id="up-hwid" placeholder="e.g. HWID-XXXX-XXXX" style="font-family:var(--mono)" />
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer" style="margin-top:20px">
+      <button class="btn btn-outline" onclick="closeModal('modal-create-upass')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmCreateUserPass()">Create User Pass</button>
+    </div>
+  </div>
+</div>
+
+<!-- GENERATE LICENSE KEY MODAL -->
+<div id="modal-gen-key" class="modal-overlay">
+  <div class="modal" style="max-width:500px">
+    <h3>Generate License Key</h3>
+    <p class="sub">Set the key, expiry date and maximum device access limit.</p>
+
+    <!-- License Key -->
+    <div class="modal-section">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div class="modal-section-label ms-gold" style="margin-bottom:0">🔑 LICENSE KEY</div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.82rem;color:var(--muted)">
+          <span>Auto-generate</span>
+          <div class="toggle-wrap on" id="key-toggle-wrap" onclick="toggleAutoGen()">
+            <div class="toggle"></div>
+          </div>
+        </label>
+      </div>
+      <div id="lic-key-auto-row" style="display:flex;align-items:center;gap:8px">
+        <div id="lic-key-preview" style="flex:1;background:var(--bg);border:1px solid var(--gold);border-radius:6px;padding:9px 12px;font-family:var(--mono);font-size:.9rem;color:var(--gold);letter-spacing:2px">—</div>
+        <button class="btn btn-sm btn-outline" style="width:auto;white-space:nowrap" onclick="refreshAutoKey()">↻ New</button>
+      </div>
+      <div id="lic-key-manual-row" style="display:none">
+        <input type="text" id="lic-key-manual" placeholder="Enter license key manually" style="width:100%;font-family:var(--mono)" />
+      </div>
+    </div>
+
+    <!-- Expiry -->
+    <div class="modal-section">
+      <div class="modal-section-label ms-green">📅 EXPIRY DATE</div>
+      <div class="inline-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label>DURATION (DAYS)</label>
+          <input type="number" id="lic-days" placeholder="e.g. 365" min="1" max="36500" value="365" />
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>OR EXACT DATE</label>
+          <input type="date" id="lic-expdate" />
+        </div>
+      </div>
+      <p style="color:var(--muted);font-size:.76rem;margin-top:8px">⚡ Days takes priority over date. Leave days blank to use exact date.</p>
+    </div>
+
+    <!-- Device Limit -->
+    <div class="modal-section" style="margin-bottom:0">
+      <div class="modal-section-label ms-blue">💻 DEVICE LIMIT</div>
+      <div class="form-group" style="margin-bottom:8px">
+        <label>MAX DEVICES ALLOWED</label>
+        <select id="lic-max-devices">
+          <option value="1">1 Device</option>
+          <option value="2">2 Devices</option>
+          <option value="3">3 Devices</option>
+          <option value="5" selected>5 Devices</option>
+          <option value="10">10 Devices</option>
+          <option value="25">25 Devices</option>
+          <option value="50">50 Devices</option>
+          <option value="100">100 Devices</option>
+          <option value="0">Unlimited</option>
+        </select>
+      </div>
+      <p style="color:var(--muted);font-size:.78rem">Only this many unique devices can activate this key. Set to Unlimited for no restriction.</p>
+    </div>
+
+    <!-- App selector -->
+    <div class="modal-section" style="margin-top:14px;margin-bottom:0">
+      <div class="modal-section-label ms-blue" style="color:var(--accent)">📦 APPLICATION</div>
+      <div class="form-group" style="margin-bottom:0">
+        <label>LINK TO APP</label>
+        <select id="lic-app-select">
+          <option value="">— Select Application —</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="modal-footer" style="margin-top:20px">
+      <button class="btn btn-outline" onclick="closeModal('modal-gen-key')">Cancel</button>
+      <button class="btn btn-gold" onclick="confirmGenKey()">Generate Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">Toast</div>
+
+<script>
+// ══════════════════════════════════
+// DATA STORE (localStorage-backed)
+// ══════════════════════════════════
+const DB = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k,v) { localStorage.setItem(k, JSON.stringify(v)); },
+  del(k) { localStorage.removeItem(k); }
+};
+
+// Admin credentials are hardcoded in loginAdmin()
+if (!DB.get('av_users')) DB.set('av_users', []);
+if (!DB.get('av_prem_keys')) DB.set('av_prem_keys', []);
+if (!DB.get('av_apps')) DB.set('av_apps', []);
+if (!DB.get('av_upasses')) DB.set('av_upasses', []);   // User passes
+if (!DB.get('av_lic_keys')) DB.set('av_lic_keys', []); // License keys
+
+let currentUser = null;
+
+// ══════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════
+function uid(prefix='', len=12){
+  const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let s=prefix;
+  for(let i=0;i<len;i++) s+=chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16);}); }
+function secretKey(){ return [uid('',8),uid('',8),uid('',8),uid('',8)].join('-'); }
+function premKey(prefix){ const p=prefix?.toUpperCase()||'PREM'; return [p,uid('',4),uid('',4),uid('',4)].join('-'); }
+function licKey(){ const chars='abcdefghijklmnopqrstuvwxyz0123456789'; const r=()=>{let s='';for(let i=0;i<4;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s;}; return 'zs-'+r()+'-'+r()+'-'+r(); }
+
+function toast(msg, type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='show '+type;
+  setTimeout(()=>t.className='',2500);
+}
+
+function copyText(txt){
+  navigator.clipboard?.writeText(txt).then(()=>toast('Copied!','success')).catch(()=>{
+    const el=document.createElement('textarea'); el.value=txt;
+    document.body.appendChild(el); el.select(); document.execCommand('copy');
+    document.body.removeChild(el); toast('Copied!','success');
+  });
+}
+
+// Date helpers
+function calcExpiry(daysInput, dateInput){
+  const d = parseInt(daysInput);
+  if(d > 0){
+    const exp = new Date(); exp.setDate(exp.getDate()+d);
+    return exp.getTime();
+  }
+  if(dateInput){
+    return new Date(dateInput).getTime();
+  }
+  return null; // never expires
+}
+
+function daysLeft(expiryTs){
+  if(!expiryTs) return '∞';
+  const diff = expiryTs - Date.now();
+  if(diff <= 0) return 0;
+  return Math.ceil(diff / 86400000);
+}
+
+function formatDate(ts){
+  if(!ts) return '∞ Never';
+  return new Date(ts).toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'});
+}
+
+function isExpired(expiryTs){
+  if(!expiryTs) return false;
+  return Date.now() > expiryTs;
+}
+
+// ══════════════════════════════════
+// LOGIN LOGIC
+// ══════════════════════════════════
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.login-panel').forEach(p=>p.classList.remove('active'));
+  const tabs=['free','premium','admin'];
+  document.querySelectorAll('.tab-btn')[tabs.indexOf(tab)].classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+}
+
+function loginFree(){
+  const username = document.getElementById('free-username').value.trim();
+  const password = document.getElementById('free-password').value.trim();
+  if(!username){ toast('Enter your username','error'); return; }
+  if(!password){ toast('Enter your password','error'); return; }
+
+  // Check user passes
+  const upasses = DB.get('av_upasses') || [];
+  const found = upasses.find(u => u.username === username && u.password === password && u.status === 'active');
+  if(!found){ toast('Invalid username or password','error'); return; }
+  if(isExpired(found.expiresAt)){ toast('This user pass has expired','error'); return; }
+
+  const users = DB.get('av_users') || [];
+  let user = users.find(u => u.upassId === found.id);
+  if(!user){
+    user = { id: uuid(), name: username, email: username+'@upass', plan:'free', upassId: found.id, createdAt: Date.now() };
+    users.push(user);
+    DB.set('av_users', users);
+  }
+  enterDashboard(user);
+}
+
+function loginPremium(){
+  const key = document.getElementById('premium-key-input').value.trim().toUpperCase();
+  if(!key){ toast('Enter a premium key','error'); return; }
+
+  const premKeys = DB.get('av_prem_keys') || [];
+  const found = premKeys.find(k=>k.key===key && k.status==='active');
+  if(!found){ toast('Invalid premium key','error'); return; }
+
+  const users = DB.get('av_users') || [];
+  let user = users.find(u=>u.premKey===key);
+  if(!user){
+    const name = 'Premium_'+uid('',6);
+    user = { id: uuid(), email: name.toLowerCase()+'@zsauth', name, plan:'premium', premKey: key, createdAt: Date.now() };
+    users.push(user);
+    DB.set('av_users', users);
+  } else {
+    user.plan = 'premium';
+    const idx = users.findIndex(u=>u.id===user.id);
+    users[idx] = user;
+    DB.set('av_users', users);
+  }
+  enterDashboard(user);
+}
+
+function loginAdmin(){
+  const u = document.getElementById('admin-user').value.trim();
+  const p = document.getElementById('admin-pass').value;
+  if(u !== 'ZS-CHEAT1017' || p !== 'Z143S'){ toast('Invalid admin credentials','error'); return; }
+  const adminUser = { id:'admin', email:'admin@system', name:'Administrator', plan:'admin' };
+  enterDashboard(adminUser);
+}
+
+// ══════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════
+function enterDashboard(user){
+  currentUser = user;
+  showPage('page-dashboard');
+  renderDashboard();
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function logout(){
+  currentUser=null;
+  document.getElementById('free-username').value='';
+  document.getElementById('free-password').value='';
+  document.getElementById('premium-key-input').value='';
+  showPage('page-login');
+}
+
+function renderDashboard(){
+  const u = currentUser;
+  document.getElementById('topbar-username').textContent = u.name || u.email;
+  const badge = document.getElementById('topbar-plan-badge');
+  badge.textContent = u.plan.toUpperCase();
+  badge.className = 'plan-badge ' + u.plan;
+
+  document.querySelectorAll('.admin-only').forEach(el=>el.style.display = u.plan==='admin' ? '' : 'none');
+
+  const myApps = getMyApps();
+  const myPasses = getMyUserPasses();
+  const myKeys = getMyLicKeys();
+  document.getElementById('stat-apps').textContent = myApps.length;
+  document.getElementById('stat-upasses').textContent = myPasses.length;
+  document.getElementById('stat-keys').textContent = myKeys.length;
+  document.getElementById('stat-plan').textContent = u.plan.toUpperCase();
+
+  renderApps();
+  renderUserPasses();
+  renderLicKeys();
+  if(u.plan==='admin') renderAdmin();
+}
+
+function getMyApps(){
+  if(!currentUser) return [];
+  const apps = DB.get('av_apps') || [];
+  if(currentUser.plan==='admin') return apps;
+  return apps.filter(a=>a.creatorId===currentUser.id);
+}
+
+function getMyUserPasses(){
+  if(!currentUser) return [];
+  const passes = DB.get('av_upasses') || [];
+  if(currentUser.plan==='admin') return passes;
+  return passes.filter(p=>p.creatorId===currentUser.id);
+}
+
+function getMyLicKeys(){
+  if(!currentUser) return [];
+  const keys = DB.get('av_lic_keys') || [];
+  if(currentUser.plan==='admin') return keys;
+  return keys.filter(k=>k.creatorId===currentUser.id);
+}
+
+// ══════════════════════════════════
+// DASH TABS
+// ══════════════════════════════════
+function switchDashTab(tab){
+  document.querySelectorAll('.dash-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.dash-tab-content').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('.dash-tab').forEach(b=>{
+    if(b.getAttribute('onclick') && b.getAttribute('onclick').includes("'"+tab+"'")) b.classList.add('active');
+  });
+  document.getElementById('dtab-'+tab).classList.add('active');
+}
+
+// ══════════════════════════════════
+// RENDER APPS
+// ══════════════════════════════════
+function renderApps(){
+  const apps = getMyApps();
+  const isPrem = currentUser.plan==='premium'||currentUser.plan==='admin';
+  const meta = document.getElementById('apps-meta');
+  meta.textContent = isPrem ? `${apps.length} apps — Unlimited plan` : `${apps.length}/1 apps — Free plan`;
+  document.getElementById('stat-apps').textContent = apps.length;
+
+  const container = document.getElementById('apps-container');
+  if(!apps.length){
+    container.innerHTML = `<div class="empty-state"><div class="icon">📦</div><p>No applications yet. Create your first one!</p></div>`;
+    return;
+  }
+  container.innerHTML = `<div class="apps-grid">${apps.map(app=>appCard(app)).join('')}</div>`;
+}
+
+function appCard(app){
+  const emoji = ['🚀','⚡','🎯','🛡','🔧','💡','🌐','🎮'][parseInt(app.id.slice(0,2),16)%8]||'📦';
+  return `<div class="app-card">
+    <div class="app-card-top">
+      <div>
+        <div class="app-name">${app.appName}</div>
+        <div class="app-version">v${app.version||'1.0.0'}</div>
+      </div>
+      <div class="app-icon">${emoji}</div>
+    </div>
+    <div class="field-row">
+      <div class="f-label">APP NAME</div>
+      <div class="f-val">${app.appName} <button class="copy-btn" onclick="copyText('${app.appName}')">COPY</button></div>
+    </div>
+    <div class="field-row">
+      <div class="f-label">OWNER ID</div>
+      <div class="f-val">${app.ownerId} <button class="copy-btn" onclick="copyText('${app.ownerId}')">COPY</button></div>
+    </div>
+    <div class="field-row">
+      <div class="f-label">SECRET KEY</div>
+      <div class="f-val">${app.secretKey} <button class="copy-btn" onclick="copyText('${app.secretKey}')">COPY</button></div>
+    </div>
+    <div class="field-row">
+      <div class="f-label">VERSION</div>
+      <div class="f-val">${app.version||'1.0.0'}</div>
+    </div>
+    <div class="field-row">
+      <div class="f-label">ZS AUTH URL</div>
+      <div class="f-val" style="font-size:.72rem;color:var(--accent);word-break:break-all">${zsUrl(app)} <button class="copy-btn" onclick="copyText(zsUrl(getApp('${app.id}')))">COPY</button></div>
+    </div>
+    <div class="app-card-footer">
+      <button class="btn btn-outline btn-sm" onclick="viewAppFull('${app.id}')">View Details</button>
+      <button class="btn btn-sm" style="background:var(--danger);color:#fff" onclick="deleteApp('${app.id}')">Delete</button>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════
+// RENDER USER PASSES
+// ══════════════════════════════════
+function renderUserPasses(){
+  const passes = getMyUserPasses();
+  const meta = document.getElementById('upasses-meta');
+  meta.textContent = `${passes.length} user passes`;
+  document.getElementById('stat-upasses').textContent = passes.length;
+
+  const tbody = document.getElementById('upasses-tbody');
+  if(!passes.length){
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">No user passes yet. Create your first one!</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = passes.map((p,i)=>{
+    const expired = isExpired(p.expiresAt);
+    const dl = daysLeft(p.expiresAt);
+    const dlText = dl === '∞' ? '<span style="color:var(--success)">∞ Never</span>' : dl <= 0 ? '<span style="color:var(--danger)">Expired</span>' : dl <= 7 ? `<span style="color:var(--gold)">${dl}d</span>` : `<span style="color:var(--text)">${dl}d</span>`;
+    const hwidBadge = p.hwidLock
+      ? `<span class="hwid-on">🖥 LOCKED</span>`
+      : `<span class="hwid-off">— OFF</span>`;
+    const statusBadge = expired
+      ? `<span class="status-badge expired">EXPIRED</span>`
+      : `<span class="status-badge active">ACTIVE</span>`;
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><span style="font-family:var(--mono);font-size:.82rem">${p.username}</span> <button class="copy-btn" onclick="copyText('${p.username}')">COPY</button></td>
+      <td><span style="font-family:var(--mono);font-size:.78rem;letter-spacing:1px">••••••</span> <button class="copy-btn" onclick="copyText('${p.password}')">COPY</button></td>
+      <td style="font-size:.8rem;color:var(--muted)">${formatDate(p.expiresAt)}</td>
+      <td>${dlText}</td>
+      <td>${hwidBadge}</td>
+      <td>${statusBadge}</td>
+      <td style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:160px">
+        ${p.hwidLock ? `<button class="btn btn-sm" style="background:#1a1400;border:1px solid #f0c04066;color:var(--gold);padding:5px 10px;white-space:nowrap" data-action="resetHwid" data-id="${p.id}">🔄 HWID Reset</button>` : `<span style="color:var(--muted);font-size:.75rem;font-family:var(--mono);padding:5px 6px">NO HWID</span>`}
+        <button class="btn btn-sm" style="background:var(--danger);color:#fff;padding:5px 10px" data-action="deleteUserPass" data-id="${p.id}">Del</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════
+// RENDER LICENSE KEYS
+// ══════════════════════════════════
+function renderLicKeys(){
+  const keys = getMyLicKeys();
+  const apps = getMyApps();
+  const isPrem = currentUser.plan==='premium'||currentUser.plan==='admin';
+  const max = isPrem ? '∞' : '10';
+  document.getElementById('keys-meta').textContent = `${keys.length}/${max} keys`;
+  document.getElementById('stat-keys').textContent = keys.length;
+
+  const notice = document.getElementById('keys-notice');
+  if(!isPrem && keys.length >= 10){
+    notice.textContent = `⚠ Free plan: max 10 license keys. Upgrade to Premium for unlimited.`;
+    notice.style.display='flex';
+  } else {
+    notice.style.display='none';
+  }
+
+  const tbody = document.getElementById('keys-tbody');
+  if(!keys.length){
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--muted)">No license keys yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = keys.map((k,i)=>{
+    const app = apps.find(a=>a.id===k.appId);
+    const expired = isExpired(k.expiresAt);
+    const dl = daysLeft(k.expiresAt);
+    const dlText = dl === '∞' ? '<span style="color:var(--success)">∞ Never</span>' : dl <= 0 ? '<span style="color:var(--danger)">Expired</span>' : dl <= 7 ? `<span style="color:var(--gold)">${dl}d</span>` : `<span style="color:var(--text)">${dl}d</span>`;
+    const maxDev = k.maxDevices == 0 ? '∞' : k.maxDevices;
+    const activeDev = (k.devices||[]).length;
+    const devText = `${activeDev}/${maxDev}`;
+    const statusBadge = expired
+      ? `<span class="status-badge expired">EXPIRED</span>`
+      : `<span class="status-badge active">ACTIVE</span>`;
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><span style="font-family:var(--mono);font-size:.78rem">${k.key}</span> <button class="copy-btn" onclick="copyText('${k.key}')">COPY</button></td>
+      <td style="font-size:.8rem;color:var(--muted)">${formatDate(k.expiresAt)}</td>
+      <td>${dlText}</td>
+      <td style="text-align:center;font-family:var(--mono);font-size:.82rem;color:var(--accent)">${maxDev}</td>
+      <td style="text-align:center;font-family:var(--mono);font-size:.82rem">${devText}</td>
+      <td style="color:var(--muted);font-size:.8rem">${app?app.appName:'—'}</td>
+      <td>${statusBadge}</td>
+      <td><button class="btn btn-sm" style="background:var(--danger);color:#fff;padding:5px 10px" data-action="deleteLicKey" data-id="${k.id}">Del</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════
+// CREATE APP
+// ══════════════════════════════════
+function openCreateApp(){
+  const myApps = getMyApps();
+  const isPrem = currentUser.plan==='premium'||currentUser.plan==='admin';
+  if(!isPrem && myApps.length>=1){ toast('Free plan allows only 1 app. Upgrade to Premium!','error'); return; }
+  document.getElementById('modal-create-app').classList.add('open');
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+function createApp(){
+  const name = document.getElementById('new-app-name').value.trim();
+  const version = document.getElementById('new-app-version').value.trim()||'1.0';
+  if(!name){ toast('App name is required','error'); return; }
+
+  const apps = DB.get('av_apps')||[];
+  const newApp = {
+    id: uuid(),
+    appName: name,
+    version,
+    ownerId: uid('',8),
+    secretKey: uid('',8),
+    creatorId: currentUser.id,
+    createdAt: Date.now()
+  };
+  apps.push(newApp);
+  DB.set('av_apps', apps);
+  closeModal('modal-create-app');
+  document.getElementById('new-app-name').value='';
+  document.getElementById('new-app-version').value='';
+  toast('Application created!','success');
+  renderApps();
+}
+
+function deleteApp(id){
+  if(!confirm('Delete this application?')) return;
+  const apps = (DB.get('av_apps')||[]).filter(a=>a.id!==id);
+  DB.set('av_apps', apps);
+  toast('App deleted','success');
+  renderApps();
+}
+
+function zsUrl(app){
+  return 'https://zsauth.win/api/1.2/';
+}
+function getApp(id){ return (DB.get('av_apps')||[]).find(a=>a.id===id)||{}; }
+
+function viewAppFull(id){
+  const app = getApp(id);
+  if(!app.id) return;
+  alert('APP NAME: '+app.appName+'\n\nOWNER ID: '+app.ownerId+'\n\nSECRET KEY: '+app.secretKey+'\n\nVERSION: '+(app.version||'1.0')+'\n\nZS AUTH URL:\n'+zsUrl(app));
+}
+
+// ══════════════════════════════════
+// USER PASS
+// ══════════════════════════════════
+let _hwidOn = false;
+
+function openCreateUserPass(){
+  // reset
+  document.getElementById('up-username').value='';
+  document.getElementById('up-password').value='';
+  document.getElementById('up-days').value='30';
+  document.getElementById('up-expdate').value='';
+  document.getElementById('up-hwid').value='';
+  _hwidOn = false;
+  const tw = document.getElementById('hwid-toggle-wrap');
+  tw.classList.remove('on');
+  document.getElementById('hwid-input-row').style.display='none';
+  document.getElementById('modal-create-upass').classList.add('open');
+}
+
+function toggleHwid(){
+  _hwidOn = !_hwidOn;
+  const tw = document.getElementById('hwid-toggle-wrap');
+  if(_hwidOn){ tw.classList.add('on'); document.getElementById('hwid-input-row').style.display='block'; }
+  else { tw.classList.remove('on'); document.getElementById('hwid-input-row').style.display='none'; }
+}
+
+function genUpPassword(){
+  const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$';
+  let p=''; for(let i=0;i<10;i++) p+=chars[Math.floor(Math.random()*chars.length)];
+  document.getElementById('up-password').value = p;
+}
+
+function confirmCreateUserPass(){
+  const username = document.getElementById('up-username').value.trim();
+  const password = document.getElementById('up-password').value.trim();
+  if(!username){ toast('Username is required','error'); return; }
+  if(!password){ toast('Password is required','error'); return; }
+
+  const days = document.getElementById('up-days').value.trim();
+  const dateVal = document.getElementById('up-expdate').value;
+  const expiresAt = calcExpiry(days, dateVal);
+  const hwid = _hwidOn ? (document.getElementById('up-hwid').value.trim() || null) : null;
+
+  const passes = DB.get('av_upasses')||[];
+  // Check duplicate username for this creator
+  const dup = passes.find(p=>p.username===username && p.creatorId===currentUser.id);
+  if(dup){ toast('Username already exists','error'); return; }
+
+  const newPass = {
+    id: uuid(),
+    username,
+    password,
+    expiresAt,
+    hwidLock: _hwidOn,
+    hwid,
+    status: 'active',
+    creatorId: currentUser.id,
+    createdAt: Date.now()
+  };
+  passes.push(newPass);
+  DB.set('av_upasses', passes);
+  closeModal('modal-create-upass');
+  toast('User pass created!','success');
+  renderUserPasses();
+}
+
+function deleteUserPass(id){
+  if(!confirm('Delete this user pass?')) return;
+  const passes = (DB.get('av_upasses')||[]).filter(p=>p.id!==id);
+  DB.set('av_upasses', passes);
+  toast('User pass deleted','success');
+  renderUserPasses();
+}
+
+function resetHwid(id){
+  const passes = DB.get('av_upasses')||[];
+  const idx = passes.findIndex(p=>p.id===id);
+  if(idx===-1){ toast('User pass not found','error'); return; }
+  const p = passes[idx];
+  if(!p.hwidLock){ toast('HWID lock is not enabled on this pass','error'); return; }
+  if(!confirm(`Reset HWID for user "${p.username}"? They can log in from a new device.`)) return;
+  passes[idx].hwid = null;
+  DB.set('av_upasses', passes);
+  toast(`HWID reset for "${p.username}"`, 'success');
+  renderUserPasses();
+}
+
+// ══════════════════════════════════
+// LICENSE KEYS
+// ══════════════════════════════════
+let _autoGenOn = true;
+let _autoGenKey = '';
+
+function openGenKeyModal(){
+  const myApps = getMyApps();
+  if(!myApps.length){ toast('Create an application first','error'); return; }
+  const myKeys = getMyLicKeys();
+  const isPrem = currentUser.plan==='premium'||currentUser.plan==='admin';
+  if(!isPrem && myKeys.length>=10){ toast('Free plan: 10 license key limit reached','error'); return; }
+
+  // reset
+  _autoGenOn = true;
+  const ktw = document.getElementById('key-toggle-wrap');
+  ktw.classList.add('on');
+  document.getElementById('lic-key-auto-row').style.display='flex';
+  document.getElementById('lic-key-manual-row').style.display='none';
+  document.getElementById('lic-key-manual').value='';
+  document.getElementById('lic-days').value='365';
+  document.getElementById('lic-expdate').value='';
+  document.getElementById('lic-max-devices').value='5';
+  refreshAutoKey();
+
+  // Populate app selector
+  const sel = document.getElementById('lic-app-select');
+  sel.innerHTML = '<option value="">— Select Application —</option>' +
+    myApps.map(a=>`<option value="${a.id}">${a.appName}</option>`).join('');
+
+  document.getElementById('modal-gen-key').classList.add('open');
+}
+
+function refreshAutoKey(){
+  _autoGenKey = licKey();
+  document.getElementById('lic-key-preview').textContent = _autoGenKey;
+}
+
+function toggleAutoGen(){
+  _autoGenOn = !_autoGenOn;
+  const ktw = document.getElementById('key-toggle-wrap');
+  if(_autoGenOn){
+    ktw.classList.add('on');
+    document.getElementById('lic-key-auto-row').style.display='flex';
+    document.getElementById('lic-key-manual-row').style.display='none';
+    refreshAutoKey();
+  } else {
+    ktw.classList.remove('on');
+    document.getElementById('lic-key-auto-row').style.display='none';
+    document.getElementById('lic-key-manual-row').style.display='block';
+  }
+}
+
+function confirmGenKey(){
+  let keyVal;
+  if(_autoGenOn){
+    keyVal = _autoGenKey;
+  } else {
+    keyVal = document.getElementById('lic-key-manual').value.trim();
+    if(!keyVal){ toast('Enter a license key','error'); return; }
+  }
+
+  const days = document.getElementById('lic-days').value.trim();
+  const dateVal = document.getElementById('lic-expdate').value;
+  const expiresAt = calcExpiry(days, dateVal);
+  const maxDevices = parseInt(document.getElementById('lic-max-devices').value) || 5;
+  const appId = document.getElementById('lic-app-select').value;
+  if(!appId){ toast('Select an application','error'); return; }
+
+  const myApps = getMyApps();
+  const isPrem = currentUser.plan==='premium'||currentUser.plan==='admin';
+  const licKeys = DB.get('av_lic_keys')||[];
+
+  // Check duplicate key
+  const dup = licKeys.find(k=>k.key===keyVal);
+  if(dup){ toast('This key already exists. Generate a new one.','error'); return; }
+
+  const newKey = {
+    id: uuid(),
+    key: keyVal,
+    appId,
+    expiresAt,
+    maxDevices,
+    devices: [],
+    type: isPrem ? 'premium' : 'free',
+    status: 'active',
+    creatorId: currentUser.id,
+    createdAt: Date.now()
+  };
+  licKeys.push(newKey);
+  DB.set('av_lic_keys', licKeys);
+  closeModal('modal-gen-key');
+  toast('License key created!','success');
+  renderLicKeys();
+}
+
+function deleteLicKey(id){
+  if(!confirm('Delete this license key?')) return;
+  const keys = (DB.get('av_lic_keys')||[]).filter(k=>k.id!==id);
+  DB.set('av_lic_keys', keys);
+  toast('Key deleted','success');
+  renderLicKeys();
+}
+
+// ══════════════════════════════════
+// ADMIN ACTIONS
+// ══════════════════════════════════
+function adminGeneratePremKey(){
+  const prefix = document.getElementById('admin-prefix').value.trim();
+  const key = premKey(prefix);
+  const premKeys = DB.get('av_prem_keys')||[];
+  premKeys.push({ key, status:'active', createdAt: Date.now() });
+  DB.set('av_prem_keys', premKeys);
+  document.getElementById('admin-gen-key').textContent = key;
+  document.getElementById('admin-gen-result').style.display='block';
+  toast('Premium key generated!','success');
+  renderAdmin();
+}
+
+function renderAdmin(){
+  const premKeys = DB.get('av_prem_keys')||[];
+  const adminKeysTbody = document.getElementById('admin-keys-tbody');
+  if(!premKeys.length){
+    adminKeysTbody.innerHTML=`<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--muted)">No premium keys generated yet.</td></tr>`;
+  } else {
+    adminKeysTbody.innerHTML = premKeys.map((k,i)=>`<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td style="font-family:var(--mono);font-size:.8rem">${k.key}</td>
+      <td><span class="status-badge ${k.status}">${k.status.toUpperCase()}</span></td>
+      <td style="display:flex;gap:6px;align-items:center">
+        <button class="copy-btn" onclick="copyText('${k.key}')" style="color:var(--accent)">COPY</button>
+        <button class="btn btn-sm" style="background:var(--danger);color:#fff;padding:4px 10px;font-size:.75rem" data-action="adminDeletePremKey" data-id="${k.key}">Del</button>
+      </td>
+    </tr>`).join('');
+  }
+
+  const users = DB.get('av_users')||[];
+  const apps = DB.get('av_apps')||[];
+  const licKeys = DB.get('av_lic_keys')||[];
+  const upasses = DB.get('av_upasses')||[];
+  const adminUsersTbody = document.getElementById('admin-users-tbody');
+  if(!users.length){
+    adminUsersTbody.innerHTML=`<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--muted)">No users yet.</td></tr>`;
+  } else {
+    adminUsersTbody.innerHTML = users.map(u=>`<tr>
+      <td style="font-family:var(--mono);font-size:.75rem;color:var(--muted)">${u.id.slice(0,12)}...</td>
+      <td>${u.name}</td>
+      <td><span class="plan-badge ${u.plan}">${u.plan.toUpperCase()}</span></td>
+      <td>${apps.filter(a=>a.creatorId===u.id).length}</td>
+      <td>${licKeys.filter(k=>k.creatorId===u.id).length}</td>
+      <td><button class="btn btn-sm" style="background:var(--danger);color:#fff;padding:4px 10px;font-size:.75rem" data-action="adminDeleteUser" data-id="${u.id}">Del</button></td>
+    </tr>`).join('');
+  }
+
+  // All License Keys table
+  const allKeysTbody = document.getElementById('admin-allkeys-tbody');
+  if(!licKeys.length){
+    allKeysTbody.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted)">No license keys yet.</td></tr>`;
+  } else {
+    allKeysTbody.innerHTML = licKeys.map((k,i)=>{
+      const owner = users.find(u=>u.id===k.creatorId);
+      const ownerName = owner ? owner.name : '—';
+      const expired = isExpired(k.expiresAt);
+      const maxDev = k.maxDevices==0?'∞':k.maxDevices;
+      const statusBadge = expired ? `<span class="status-badge expired">EXPIRED</span>` : `<span class="status-badge active">ACTIVE</span>`;
+      const typeBadge = `<span class="plan-badge ${k.type==='premium'?'premium':'free'}" style="font-size:.7rem">${k.type.toUpperCase()}</span>`;
+      return `<tr>
+        <td style="color:var(--muted)">${i+1}</td>
+        <td><span style="font-family:var(--mono);font-size:.75rem">${k.key}</span> <button class="copy-btn" onclick="copyText('${k.key}')" style="color:var(--accent)">COPY</button></td>
+        <td style="font-size:.8rem;color:var(--muted)">${ownerName}</td>
+        <td>${typeBadge}</td>
+        <td style="font-size:.78rem;color:var(--muted)">${formatDate(k.expiresAt)}</td>
+        <td style="font-family:var(--mono);font-size:.8rem;text-align:center">${(k.devices||[]).length}/${maxDev}</td>
+        <td>${statusBadge}</td>
+        <td><button class="btn btn-sm" style="background:var(--danger);color:#fff;padding:4px 10px;font-size:.75rem" data-action="adminDeleteLicKey" data-id="${k.id}">Del</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  // All User Passes table
+  const allPassesTbody = document.getElementById('admin-allpasses-tbody');
+  if(!upasses.length){
+    allPassesTbody.innerHTML=`<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">No user passes yet.</td></tr>`;
+  } else {
+    allPassesTbody.innerHTML = upasses.map((p,i)=>{
+      const owner = users.find(u=>u.id===p.creatorId);
+      const ownerName = owner ? owner.name : '—';
+      const expired = isExpired(p.expiresAt);
+      const statusBadge = expired ? `<span class="status-badge expired">EXPIRED</span>` : `<span class="status-badge active">ACTIVE</span>`;
+      const hwidBadge = p.hwidLock ? `<span class="hwid-on">🖥 LOCKED</span>` : `<span class="hwid-off">— OFF</span>`;
+      return `<tr>
+        <td style="color:var(--muted)">${i+1}</td>
+        <td><span style="font-family:var(--mono);font-size:.82rem">${p.username}</span></td>
+        <td style="font-size:.8rem;color:var(--muted)">${ownerName}</td>
+        <td style="font-size:.78rem;color:var(--muted)">${formatDate(p.expiresAt)}</td>
+        <td>${hwidBadge}</td>
+        <td>${statusBadge}</td>
+        <td><button class="btn btn-sm" style="background:var(--danger);color:#fff;padding:4px 10px;font-size:.75rem" data-action="adminDeleteUpass" data-id="${p.id}">Del</button></td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+// ══════════════════════════════════
+// ADMIN DELETE ACTIONS
+// ══════════════════════════════════
+function adminDeletePremKey(key){
+  if(!confirm(`Delete premium key: ${key}?`)) return;
+  const keys = (DB.get('av_prem_keys')||[]).filter(k=>k.key!==key);
+  DB.set('av_prem_keys', keys);
+  toast('Premium key deleted','success');
+  renderAdmin();
+}
+
+function adminDeleteUser(id){
+  const users = DB.get('av_users')||[];
+  const user = users.find(u=>u.id===id);
+  if(!user) return;
+  if(!confirm(`Delete user "${user.name}"? This also removes their apps and license keys.`)) return;
+  // Remove user
+  DB.set('av_users', users.filter(u=>u.id!==id));
+  // Remove their apps
+  const apps = (DB.get('av_apps')||[]).filter(a=>a.creatorId!==id);
+  DB.set('av_apps', apps);
+  // Remove their license keys
+  const licKeys = (DB.get('av_lic_keys')||[]).filter(k=>k.creatorId!==id);
+  DB.set('av_lic_keys', licKeys);
+  // Remove their user passes
+  const upasses = (DB.get('av_upasses')||[]).filter(p=>p.creatorId!==id);
+  DB.set('av_upasses', upasses);
+  toast(`User "${user.name}" deleted`,'success');
+  renderAdmin();
+}
+
+function adminDeleteLicKey(id){
+  if(!confirm('Delete this license key?')) return;
+  const keys = (DB.get('av_lic_keys')||[]).filter(k=>k.id!==id);
+  DB.set('av_lic_keys', keys);
+  toast('License key deleted','success');
+  renderAdmin();
+}
+
+function adminDeleteUpass(id){
+  const passes = DB.get('av_upasses')||[];
+  const p = passes.find(x=>x.id===id);
+  if(!p) return;
+  if(!confirm(`Delete user pass "${p.username}"?`)) return;
+  DB.set('av_upasses', passes.filter(x=>x.id!==id));
+  toast(`User pass "${p.username}" deleted`,'success');
+  renderAdmin();
+}
+
+// Seed demo admin premium key
+(function seedDemo(){
+  const keys = DB.get('av_prem_keys')||[];
+  if(!keys.find(k=>k.key==='PREM-DEMO-TEST-0001')){
+    keys.push({ key:'PREM-DEMO-TEST-0001', status:'active', createdAt: Date.now() });
+    DB.set('av_prem_keys', keys);
+  }
+})();
+
+// ══════════════════════════════════
+// GLOBAL EVENT DELEGATION
+// All data-action buttons route here — fixes onclick quote-breaking in templates
+// ══════════════════════════════════
+document.addEventListener('click', function(e){
+  const btn = e.target.closest('[data-action]');
+  if(!btn) return;
+  const action = btn.dataset.action;
+  const id = btn.dataset.id;
+  switch(action){
+    case 'resetHwid':          resetHwid(id); break;
+    case 'deleteUserPass':     deleteUserPass(id); break;
+    case 'deleteLicKey':       deleteLicKey(id); break;
+    case 'adminDeletePremKey': adminDeletePremKey(id); break;
+    case 'adminDeleteUser':    adminDeleteUser(id); break;
+    case 'adminDeleteLicKey':  adminDeleteLicKey(id); break;
+    case 'adminDeleteUpass':   adminDeleteUpass(id); break;
+  }
+});
+</script>
+</body>
+</html>
